@@ -66,9 +66,10 @@ pip install -e .
 <!-- USAGE EXAMPLES -->
 # Usage
 
-Create environments with the gym framework.
+Create environments with the Gymnasium framework.
 First import
 ```python
+import gymnasium as gym
 import lbforaging
 ```
 
@@ -79,21 +80,32 @@ env = gym.make("Foraging-8x8-2p-1f-v3")
 
 We offer a variety of environments using this template:
 ```
-"Foraging-{GRID_SIZE}x{GRID_SIZE}-{PLAYER COUNT}p-{FOOD LOCATIONS}f{-coop IF COOPERATIVE MODE}-v0"
+"Foraging{-2s IF PARTIALLY OBSERVABLE}-{GRID_SIZE}x{GRID_SIZE}-{PLAYER COUNT}p-{FOOD LOCATIONS}f{-coop IF COOPERATIVE MODE}-v3"
+```
+with grid sizes from 5 to 19, 2 to 9 players and 1 to 9 food locations. In the `-2s` environments agents only see the cells up to 2 steps away (`sight=2`), otherwise they see the whole grid. Episodes last at most 50 steps.
+
+The same environments with the grid observation (see [Observation Space](#observation-space)) can be registered with
+```python
+lbforaging.register_grid_envs()
+env = gym.make("Foraging-grid-8x8-2p-1f-v3")  # whole grid
+env = gym.make("Foraging-grid-2s-8x8-2p-1f-v3")  # sight=2 (any sight up to the grid size)
 ```
 
 But you can register your own variation using (change parameters as needed):
 ```python
-from gym.envs.registration register
+from gymnasium import register
 
 register(
     id="Foraging-{0}x{0}-{1}p-{2}f{3}-v3".format(s, p, f, "-coop" if c else ""),
     entry_point="lbforaging.foraging:ForagingEnv",
     kwargs={
         "players": p,
+        "min_player_level": 1,
         "max_player_level": 3,
+        "min_food_level": 1,
+        "max_food_level": None,
         "field_size": (s, s),
-        "max_food": f,
+        "max_num_food": f,
         "sight": s,
         "max_episode_steps": 50,
         "force_coop": c,
@@ -101,16 +113,34 @@ register(
 )
 ```
 
-Similarly to Gym, but adapted to multi-agent settings step() function is defined as
+Similarly to Gymnasium, but adapted to multi-agent settings, reset() and step() are defined as
 ```python
-nobs, nreward, ndone, ninfo = env.step(actions)
+nobs, info = env.reset(seed=42)
+nobs, nreward, terminated, truncated, info = env.step(actions)
 ```
 
-Where n-obs, n-rewards, n-done and n-info are LISTS of N items (where N is the number of agents). The i'th element of each list should be assigned to the i'th agent.
+Where n-obs and n-rewards contain N items (where N is the number of agents). The i'th element of each should be assigned to the i'th agent. `terminated` and `truncated` are single booleans shared by all agents, and `info` is a dictionary.
 
 
 
 ## Observation Space
+
+Each agent gets its own observation, so `env.observation_space` is a `Tuple` with one space per agent. All values are `float32`.
+
+By default, each agent observes a vector with the row, column and level of every food and agent it can see:
+```
+[food_row, food_col, food_level] * max_num_food + [self_row, self_col, self_level] + [agent_row, agent_col, agent_level] * (players - 1)
+```
+- Foods come first, ordered by row and then column. The observing agent itself always comes next, followed by the other agents it can see in index order. Unused slots (foods that were collected or are out of sight, agents out of sight) come last and are filled with `-1, -1, 0`.
+- Positions are counted from the top-left corner of the agent's view: the `(2 * sight + 1) x (2 * sight + 1)` square centred on the agent, cut off at the edges of the grid. When agents see the whole grid (the environments without `-2s`), these are positions on the grid. Otherwise an agent sees itself at `(sight, sight)`, or closer to `(0, 0)` near the top and left edges.
+- With `observe_agent_levels=False`, agent levels are left out and each agent takes two entries instead of three.
+
+With `grid_observation=True` (the `Foraging-grid` environments), each agent observes an array of shape `(3, 2 * sight + 1, 2 * sight + 1)` centred on itself, with one layer for each of:
+1. agents: the level of the agent in each cell (or 1 with `observe_agent_levels=False`), including the observing agent in the centre,
+2. foods: the level of the food in each cell,
+3. access: 1 if the cell is free, 0 if it is outside the grid or occupied by an agent or a food.
+
+Cells outside the grid are 0 in all three layers.
 
 ## Action space
 
