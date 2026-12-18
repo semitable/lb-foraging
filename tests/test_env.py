@@ -19,7 +19,7 @@ def simple2p1f():
     env.unwrapped.field[:] = 0
 
     env.unwrapped.field[4, 4] = 2
-    env.unwrapped._food_spawned = env.field.sum()
+    env.unwrapped._food_spawned = env.unwrapped.field.sum()
 
     env.unwrapped.players[0].position = (4, 3)
     env.unwrapped.players[1].position = (4, 5)
@@ -39,7 +39,7 @@ def simple2p1f_sight1():
     env.unwrapped.field[:] = 0
 
     env.unwrapped.field[4, 4] = 2
-    env.unwrapped._food_spawned = env.field.sum()
+    env.unwrapped._food_spawned = env.unwrapped.field.sum()
 
     env.unwrapped.players[0].position = (4, 3)
     env.unwrapped.players[1].position = (4, 5)
@@ -58,7 +58,7 @@ def simple2p1f_sight2():
     env.unwrapped.field[:] = 0
 
     env.unwrapped.field[4, 4] = 2
-    env.unwrapped._food_spawned = env.field.sum()
+    env.unwrapped._food_spawned = env.unwrapped.field.sum()
 
     env.unwrapped.players[0].position = (4, 3)
     env.unwrapped.players[1].position = (4, 5)
@@ -91,11 +91,11 @@ def test_seed():
     for seed in range(10):
         obs1 = []
         obs2 = []
-        env.seed(seed)
+        env.unwrapped.seed(seed)
         for r in range(10):
             obs, _ = env.reset()
             obs1.append(obs)
-        env.seed(seed)
+        env.unwrapped.seed(seed)
         for r in range(10):
             obs, _ = env.reset()
             obs2.append(obs)
@@ -110,7 +110,7 @@ def test_food_spawning_0():
     for i in range(1000):
         env.reset()
 
-        foods = [np.array(f) for f in zip(*env.field.nonzero())]
+        foods = [np.array(f) for f in zip(*env.unwrapped.field.nonzero())]
         # we should have 2 foods
         assert len(foods) == 2
 
@@ -118,10 +118,10 @@ def test_food_spawning_0():
         assert manhattan_distance(foods[0], foods[1]) > 2
 
         # food cannot be placed in first or last col/row
-        assert foods[0][0] not in [0, 7]
-        assert foods[0][1] not in [0, 7]
-        assert foods[1][0] not in [0, 7]
-        assert foods[1][1] not in [0, 7]
+        assert foods[0][0] not in [0, 5]
+        assert foods[0][1] not in [0, 5]
+        assert foods[1][0] not in [0, 5]
+        assert foods[1][1] not in [0, 5]
 
 
 def test_food_spawning_1():
@@ -130,7 +130,7 @@ def test_food_spawning_1():
     for i in range(1000):
         env.reset()
 
-        foods = [np.array(f) for f in zip(*env.field.nonzero())]
+        foods = [np.array(f) for f in zip(*env.unwrapped.field.nonzero())]
         # we should have 3 foods
         assert len(foods) == 3
 
@@ -200,7 +200,7 @@ def test_reproducibility(simple2p1f):
         field1 = []
         player_positions1 = []
         player_levels1 = []
-        env.seed(seed)
+        env.unwrapped.seed(seed)
         for _ in range(episodes_per_seed):
             obss, _ = env.reset()
             obss1.append(np.array(obss).copy())
@@ -212,7 +212,7 @@ def test_reproducibility(simple2p1f):
         field2 = []
         player_positions2 = []
         player_levels2 = []
-        env.seed(seed)
+        env.unwrapped.seed(seed)
         for _ in range(episodes_per_seed):
             obss, _ = env.reset()
             obss2.append(np.array(obss).copy())
