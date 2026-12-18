@@ -199,22 +199,22 @@ class ForagingEnv(gym.Env):
         if not self._grid_observation:
             field_x = self.field.shape[1]
             field_y = self.field.shape[0]
-            # field_size = field_x * field_y
+            # positions are observed as (row, col), i.e. (y, x)
 
             max_num_food = self.max_num_food
 
             if self._observe_agent_levels:
                 min_obs = [-1, -1, 0] * max_num_food + [-1, -1, 0] * len(self.players)
-                max_obs = [field_x - 1, field_y - 1, max_food_level] * max_num_food + [
-                    field_x - 1,
+                max_obs = [field_y - 1, field_x - 1, max_food_level] * max_num_food + [
                     field_y - 1,
+                    field_x - 1,
                     max(self.max_player_level),
                 ] * len(self.players)
             else:
                 min_obs = [-1, -1, 0] * max_num_food + [-1, -1] * len(self.players)
-                max_obs = [field_x - 1, field_y - 1, max_food_level] * max_num_food + [
-                    field_x - 1,
+                max_obs = [field_y - 1, field_x - 1, max_food_level] * max_num_food + [
                     field_y - 1,
+                    field_x - 1,
                 ] * len(self.players)
         else:
             # grid observation space
