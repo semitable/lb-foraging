@@ -140,6 +140,36 @@ def test_food_spawning_1():
         assert manhattan_distance(foods[1], foods[2]) > 2
 
 
+def test_blocked_player_blocks_others():
+    env = gym.make("Foraging-8x8-3p-1f-v3").unwrapped
+    env.reset(seed=0)
+    env.field[:] = 0
+    env.field[1, 6] = 1
+    env.players[0].position = (4, 2)
+    env.players[1].position = (3, 2)
+    env.players[2].position = (3, 1)
+    assert env.test_gen_valid_moves()
+
+    # players 0 and 2 both move to (4, 1), so player 1 cannot take (4, 2)
+    env.step([Action.WEST, Action.SOUTH, Action.SOUTH])
+    assert [p.position for p in env.players] == [(4, 2), (3, 2), (3, 1)]
+
+
+@pytest.mark.parametrize("name", ["Foraging-5x5-4p-2f-v3", "Foraging-10x10-6p-3f-v3"])
+def test_players_never_share_a_cell(name):
+    env = gym.make(name)
+    players = env.unwrapped.players
+    rng = np.random.default_rng(0)
+    for episode in range(20):
+        env.reset(seed=episode)
+        done = truncated = False
+        while not (done or truncated):
+            actions = rng.integers(0, 6, len(players)).tolist()
+            _, _, done, truncated, _ = env.step(actions)
+            positions = [p.position for p in players]
+            assert len(set(positions)) == len(positions)
+
+
 def test_reward_0(simple2p1f):
     _, rewards, _, _, _ = simple2p1f.step([5, 5])
     assert rewards[0] == 0.5

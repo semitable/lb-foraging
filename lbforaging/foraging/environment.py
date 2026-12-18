@@ -659,9 +659,24 @@ class ForagingEnv(gym.Env):
                 collisions[player.position].append(player)
                 loading_players.add(player)
 
+        # players that cannot move stay where they are, which can block others in turn
+        while True:
+            blocked = [
+                (k, p)
+                for k, v in collisions.items()
+                if len(v) > 1
+                for p in v
+                if p.position != k
+            ]
+            if not blocked:
+                break
+            for k, p in blocked:
+                collisions[k].remove(p)
+                collisions[p.position].append(p)
+
         # and do movements for non colliding players
         for k, v in collisions.items():
-            if len(v) > 1:  # make sure no more than an player will arrive at location
+            if len(v) != 1:  # make sure no more than an player will arrive at location
                 continue
             v[0].position = k
 
