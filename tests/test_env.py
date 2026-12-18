@@ -192,6 +192,53 @@ def test_partial_obs_3(simple2p1f):
     assert obs[1][-2] > -1
 
 
+@pytest.mark.parametrize(
+    "other_position, visible",
+    [((2, 2), True), ((2, 3), False), ((3, 0), False), ((4, 4), False)],
+)
+def test_partial_obs_near_edge(other_position, visible):
+    env = gym.make("Foraging-2s-8x8-2p-1f-v3").unwrapped
+    env.reset(seed=0)
+    env.field[:] = 0
+    env.field[6, 6] = 1
+    env.players[0].position = (0, 0)
+    env.players[1].position = other_position
+    assert env.test_gen_valid_moves()
+
+    obs = env.test_make_gym_obs()
+    # first slot after food and self holds the other agent, -1 if unseen
+    assert (obs[0][6] != -1) == visible
+    assert (obs[1][6] != -1) == visible
+
+
+@pytest.mark.parametrize(
+    "name", ["Foraging-2s-8x8-4p-3f-v3", "Foraging-2s-6x6-3p-2f-coop-v3"]
+)
+def test_partial_obs_players_within_sight(name):
+    env = gym.make(name)
+    sight = env.unwrapped.sight
+    rng = np.random.default_rng(0)
+    for episode in range(10):
+        obss, _ = env.reset(seed=episode)
+        done = truncated = False
+        while not (done or truncated):
+            players = env.unwrapped.players
+            for obs, player in zip(obss, players):
+                row, col = player.position
+                offset = (min(sight, row), min(sight, col))
+                expected = sorted(
+                    (a.position[0] - row + offset[0], a.position[1] - col + offset[1])
+                    for a in players
+                    if abs(a.position[0] - row) <= sight
+                    and abs(a.position[1] - col) <= sight
+                )
+                agents = obs[3 * env.unwrapped.max_num_food :].reshape(-1, 3)
+                seen = sorted((r, c) for r, c, _ in agents if r != -1)
+                assert seen == expected
+            actions = rng.integers(0, 6, len(players)).tolist()
+            obss, _, done, truncated, _ = env.step(actions)
+
+
 def test_reproducibility(simple2p1f):
     env = simple2p1f
     episodes_per_seed = 5
