@@ -24,7 +24,8 @@ def _game_loop(env, render):
     while not done:
         actions = env.action_space.sample()
 
-        obss, rewards, done, _, _ = env.step(actions)
+        obss, rewards, terminated, truncated, _ = env.step(actions)
+        done = terminated or truncated
         returns += rewards
 
         if render:

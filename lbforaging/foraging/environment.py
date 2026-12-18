@@ -696,20 +696,21 @@ class ForagingEnv(gym.Env):
             # and the food is removed
             self.field[frow, fcol] = 0
 
-        self._game_over = (
-            self.field.sum() == 0 or self._max_episode_steps <= self.current_step
+        terminated = bool(self.field.sum() == 0)
+        truncated = (
+            self._max_episode_steps is not None
+            and self._max_episode_steps <= self.current_step
         )
+        self._game_over = terminated or truncated
         self._gen_valid_moves()
 
         for p in self.players:
             p.score += p.reward
 
         rewards = [p.reward for p in self.players]
-        done = self._game_over
-        truncated = False
         info = self._get_info()
 
-        return self._make_gym_obs(), rewards, done, truncated, info
+        return self._make_gym_obs(), rewards, terminated, truncated, info
 
     def _init_render(self):
         from .rendering import Viewer

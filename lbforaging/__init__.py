@@ -26,6 +26,7 @@ for s, p, f, mfl, c, po, pen in product(
             "-pen" if pen else "",
         ),
         entry_point="lbforaging.foraging:ForagingEnv",
+        max_episode_steps=50,
         kwargs={
             "players": p,
             "min_player_level": 1,
@@ -35,7 +36,7 @@ for s, p, f, mfl, c, po, pen in product(
             "max_food_level": mfl,
             "max_num_food": f,
             "sight": 2 if po else s,
-            "max_episode_steps": 50,
+            "max_episode_steps": None,  # enforced by gymnasium's TimeLimit
             "force_coop": c,
             "grid_observation": False,
             "penalty": 0.1 if pen else 0.0,
@@ -56,6 +57,7 @@ def register_grid_envs():
                     "-ind" if mfl else "",
                 ),
                 entry_point="lbforaging.foraging:ForagingEnv",
+                max_episode_steps=50,
                 kwargs={
                     "players": p,
                     "min_player_level": 1,
@@ -65,7 +67,7 @@ def register_grid_envs():
                     "max_food_level": mfl,
                     "max_num_food": f,
                     "sight": sight,
-                    "max_episode_steps": 50,
+                    "max_episode_steps": None,  # enforced by gymnasium's TimeLimit
                     "force_coop": c,
                     "grid_observation": True,
                 },

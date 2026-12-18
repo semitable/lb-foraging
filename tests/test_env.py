@@ -158,6 +158,48 @@ def test_reward_2(simple2p1f):
     assert rewards[1] == 0
 
 
+def test_collecting_all_food_terminates():
+    env = gym.make("Foraging-8x8-2p-1f-v3")
+    env.reset(seed=0)
+    env.unwrapped.field[:] = 0
+    env.unwrapped.field[4, 4] = 2
+    env.unwrapped._food_spawned = env.unwrapped.field.sum()
+    env.unwrapped.players[0].position = (4, 3)
+    env.unwrapped.players[1].position = (4, 5)
+    env.unwrapped.players[0].level = 1
+    env.unwrapped.players[1].level = 1
+    assert env.unwrapped.test_gen_valid_moves()
+
+    _, _, terminated, truncated, _ = env.step([Action.LOAD, Action.LOAD])
+    assert terminated
+    assert not truncated
+
+
+@pytest.mark.parametrize("max_episode_steps", [None, 20, 100])
+def test_time_limit_truncates(max_episode_steps):
+    if max_episode_steps is None:
+        env = gym.make("Foraging-8x8-2p-1f-v3")
+        max_episode_steps = 50
+    else:
+        env = gym.make("Foraging-8x8-2p-1f-v3", max_episode_steps=max_episode_steps)
+    env.reset(seed=0)
+    for t in range(1, max_episode_steps + 1):
+        # nobody loads, so the food is never collected
+        _, _, terminated, truncated, _ = env.step([Action.NONE, Action.NONE])
+        assert not terminated
+        assert truncated == (t == max_episode_steps)
+
+
+def test_internal_time_limit_truncates():
+    env = gym.make("Foraging-8x8-2p-1f-v3").unwrapped
+    env._max_episode_steps = 5
+    env.reset(seed=0)
+    for t in range(1, 6):
+        _, _, terminated, truncated, _ = env.step([Action.NONE, Action.NONE])
+        assert not terminated
+        assert truncated == (t == 5)
+
+
 def test_partial_obs_1(simple2p1f_sight1):
     env = simple2p1f_sight1
     obs = env.unwrapped.test_make_gym_obs()
