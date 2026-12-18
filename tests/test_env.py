@@ -4,7 +4,7 @@ import pytest
 
 
 import lbforaging  # noqa
-from lbforaging.foraging.environment import Action
+from lbforaging.foraging.environment import Action, ForagingEnv
 
 
 def manhattan_distance(x, y):
@@ -82,8 +82,35 @@ def test_make():
         env.reset()
 
 
-def test_spaces():
-    pass
+@pytest.mark.parametrize("field_size", [(8, 8), (5, 10), (10, 5)])
+@pytest.mark.parametrize("observe_agent_levels", [True, False])
+def test_spaces(field_size, observe_agent_levels):
+    rows, cols = field_size
+    env = ForagingEnv(
+        players=3,
+        min_player_level=1,
+        max_player_level=2,
+        min_food_level=1,
+        max_food_level=None,
+        field_size=field_size,
+        max_num_food=2,
+        sight=max(field_size),
+        max_episode_steps=50,
+        force_coop=False,
+        observe_agent_levels=observe_agent_levels,
+    )
+    # (row, col) bounds of the first food and the first agent
+    space = env.observation_space[0]
+    assert space.high[:2].tolist() == [rows - 1, cols - 1]
+    assert space.high[6:8].tolist() == [rows - 1, cols - 1]
+
+    rng = np.random.default_rng(0)
+    for seed in range(20):
+        obss, _ = env.reset(seed=seed)
+        assert env.observation_space.contains(obss)
+        for _ in range(20):
+            obss, *_ = env.step(rng.integers(0, 6, 3).tolist())
+            assert env.observation_space.contains(obss)
 
 
 def test_seed():
