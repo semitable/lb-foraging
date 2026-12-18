@@ -462,22 +462,10 @@ class ForagingEnv(gym.Env):
                     reward=a.reward if a == player else None,
                 )
                 for a in self.players
-                if (
-                    min(
-                        self._transform_to_neighborhood(
-                            player.position, self.sight, a.position
-                        )
-                    )
-                    >= 0
-                )
-                and max(
-                    self._transform_to_neighborhood(
-                        player.position, self.sight, a.position
-                    )
-                )
-                <= 2 * self.sight
+                # same square window as the food in `field` below
+                if abs(a.position[0] - player.position[0]) <= self.sight
+                and abs(a.position[1] - player.position[1]) <= self.sight
             ],
-            # todo also check max?
             field=np.copy(self.neighborhood(*player.position, self.sight)),
             game_over=self.game_over,
             sight=self.sight,
